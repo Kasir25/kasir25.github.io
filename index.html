@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir Toko</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f8f9fa;
+    }
+    header {
+      background: #007bff;
+      color: white;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    .status {
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+    }
+    .status span { margin-left: 5px; }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:disabled { background: #999; }
+    nav {
+      display: flex;
+      background: #fff;
+      justify-content: space-around;
+      border-bottom: 1px solid #ddd;
+      padding: 8px 0;
+    }
+    nav button {
+      background: none;
+      color: #333;
+      border: none;
+      font-weight: bold;
+    }
+    .content { padding: 15px; }
+    .product {
+      background: white;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Kasir Toko</h1>
+  <div class="status">
+    <span id="statusIcon">❌</span><span id="statusText">Offline</span>
+    <button id="syncBtn">Sync</button>
+  </div>
+</header>
+
+<nav>
+  <button onclick="showTab('kasir')">🛒 Kasir</button>
+  <button onclick="showTab('produk')">📦 Produk</button>
+  <button onclick="showTab('riwayat')">📜 Riwayat</button>
+</nav>
+
+<div id="kasir" class="content">Selamat datang di Kasir!</div>
+<div id="produk" class="content" style="display:none;">
+  <button onclick="tambahProduk()">+ Tambah Produk</button>
+  <div id="produkList"></div>
+</div>
+<div id="riwayat" class="content" style="display:none;">Belum ada riwayat.</div>
+
+<script>
+const GOOGLE_SHEET_CONFIG = {
+  url: "https://script.google.com/macros/s/AKfycbyRbgn09HT00hneTzYAIrqvQumPni_NKJvuxtiXw89YL8dJ2a7sadaR4ayN0P2huy9xqQ/exec",
+  sheets: { products: "Produk", transactions: "Transaksi" }
+};
+
+async function callGoogleSheet(action, data = {}) {
+  try {
+    const res = await fetch(GOOGLE_SHEET_CONFIG.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, data }),
+    });
+    return await res.json();
+  } catch (err) {
+    alert("Gagal koneksi ke Google Sheet!\n" + err.message);
+    return { success: false };
+  }
+}
+
+async function syncData() {
+  document.getElementById("statusText").textContent = "Menyambung...";
+  document.getElementById("statusIcon").textContent = "⏳";
+  const result = await callGoogleSheet("getProducts");
+  if (result.success) {
+    document.getElementById("statusIcon").textContent = "✅";
+    document.getElementById("statusText").textContent = "Online";
+    renderProduk(result.products || []);
+  } else {
+    document.getElementById("statusIcon").textContent = "❌";
+    document.getElementById("statusText").textContent = "Offline";
+    alert("Gagal koneksi ke Google Sheet!");
+  }
+}
+
+function renderProduk(produkList) {
+  const container = document.getElementById("produkList");
+  container.innerHTML = "";
+  if (produkList.length === 0) {
+    container.innerHTML = "<p>Belum ada produk.</p>";
+    return;
+  }
+  produkList.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "product";
+    div.innerHTML = `<strong>${p.name}</strong><br>Harga: Rp${p.price}<br>Stok: ${p.stock}<br>Kategori: ${p.category}`;
+    container.appendChild(div);
+  });
+}
+
+function showTab(id) {
+  document.querySelectorAll(".content").forEach(el => el.style.display = "none");
+  document.getElementById(id).style.display = "block";
+}
+
+function tambahProduk() {
+  alert("Fitur tambah produk belum diaktifkan (uji koneksi dulu).");
+}
+
+document.getElementById("syncBtn").addEventListener("click", syncData);
+</script>
+
+</body>
+</html>
